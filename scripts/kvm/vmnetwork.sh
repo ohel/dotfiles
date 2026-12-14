@@ -138,7 +138,7 @@ then
     else
         echo "Setting up tap $tap_param..."
 
-        ip tuntap add mode tap $tap_param
+        ip tuntap add dev $tap_param mode tap user "${SUDO_USER:-$(id -un)}"
         bridge=vmbridge && [ $bridge_mode -eq 1 ] && bridge=netbridge
         ip link set $tap_param master $bridge
         ip link set $tap_param up

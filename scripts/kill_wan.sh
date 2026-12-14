@@ -1,10 +1,7 @@
 #!/usr/bin/sh
 # Prevent all network connections except LAN and VM bridge. Disable forwarding.
 
-if ! command -v nft >/dev/null; then
-    echo "Command nft not found. Do you have (root) access?"
-    exit 1
-fi
+! command -v nft >/dev/null & echo "Command nft not found. Do you have (root) access?" && exit 1
 
 nic=$(ip route show default | awk '{print $5}')
 ip=$(ip -4 addr show "$nic" | awk '/inet / {print $2}' | cut -d '/' -f 1)
@@ -47,7 +44,8 @@ nft add rule inet firewall output ip saddr $ip ip daddr $lan_prefix accept
 # If there's a virtual machine bridge, allow that too.
 vmbridge_net=$(ip addr show vmbridge 2>/dev/null | grep "inet " | tr -s ' ' | cut -f 3 -d ' ' | cut -f 1 -d '/' | cut -f 1-3 -d '.')
 
-if [ "$vmbridge_net" ]; then
+if [ "$vmbridge_net" ]
+then
     vm_net="$vmbridge_net.0/24"
 
     nft add rule inet firewall input ip saddr $vm_net ip daddr $vm_net accept

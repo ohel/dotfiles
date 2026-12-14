@@ -1,8 +1,6 @@
 #!/usr/bin/sh
 # Steam launcher.
 
-ps -e | grep -q pulseaudio || /etc/pulse/alsapipe.pa &
-
 if [ -e ~/.steam ]
 then
     cd ~/.steam/root

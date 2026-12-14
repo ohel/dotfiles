@@ -13,7 +13,7 @@
 #    ctrl_interface=/run/wpa_supplicant
 #    ctrl_interface_group=wheel
 
-[ "$(echo $HOME)" != "/root" ] && echo Must run using sudo. && exit 1
+[ "$(echo $HOME)" != "/root" ] && echo Must be run using sudo. && exit 1
 
 ssid=$1
 alternative=$2
@@ -66,7 +66,7 @@ then
     fi
     pkill -f "dhcpcd.*$nic" 2>/dev/null || true
 else
-    # Using a one network per config file network id mapping won't be necessary.
+    # When using one network per config file, network id mapping is not necessary.
     config_dir="/etc/wpa_supplicant"
     conf_file="$config_dir/wpa_supplicant_${ssid}.conf"
     pid_file="/run/wpa_supplicant-${nic}.pid"
@@ -78,7 +78,7 @@ else
     fi
 
     pkill -f "wpa_supplicant.*${nic}" 2>/dev/null || true
-    sleep 2
+    sleep 1
     [ -S "$ctrl_path/${nic}" ] && rm -f "$ctrl_path/${nic}"
     pkill -f "dhcpcd.*$nic" 2>/dev/null || true
 fi
@@ -132,9 +132,7 @@ then
     while [ $waited -lt $max_wait ]
     do
         status=$(ip addr show "$nic" | grep "inet ")
-        if [ "$status" ];
-        then break
-        fi
+        [ "$status" ] && break
         sleep 1
         waited=$((waited+1))
     done

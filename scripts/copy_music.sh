@@ -114,12 +114,13 @@ encode() {
     fi
     printf "*"
 
-    mkdir -p "$dest_dir"/"$meta_album"
+    album_dir=$(echo "$meta_album" | tr -cd '[:alnum:]-_ ')
+    mkdir -p "$dest_dir"/"$album_dir"
     padding=""
     [ ${#meta_track} -lt 2 ] && padding="0"
 
     [ "$tmpfile" ] && origin=$tmpfile
-    cp "$origin" "$dest_dir"/"$meta_album"/"$padding""$meta_track"_$(echo $meta_title | tr -c -d "[:alnum:]")_"$(basename "$origin")"
+    cp "$origin" "$dest_dir"/"$album_dir"/"$padding""$meta_track"_$(echo $meta_title | tr -c -d "[:alnum:]")_"$(basename "$origin")"
     rm $wavfile
     [ "$tmpfile" ] && rm $tmpfile
     printf "*"
