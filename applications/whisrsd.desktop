@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=whisrs - voice-to-text dictation
+Exec=.scripts/launchers/whisrsd.sh
+Terminal=false
+Type=Application
+Icon=microphone
+Categories=System;Utility;Audio

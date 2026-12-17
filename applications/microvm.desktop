@@ -1,0 +1,10 @@
+[Desktop Entry]
+Encoding=UTF-8
+Type=Application
+Name=MicroVM (KVM) + firewall
+Icon=preferences-desktop-remote-desktop
+Exec=.scripts/kvm/run_microvm.sh
+Path=.scripts/kvm
+MimeType=text/plain
+Terminal=false
+Categories=Development;System

@@ -160,6 +160,10 @@ Control + Mod1 + Delete
 "sleep 0.5 && xset s activate"
 Mod4 + s
 
+# Dictating. Could be a symlink to e.g. whisrs or some script.
+"[ -e ~/.local/bin/dictate 2>/dev/null ] && ~/.local/bin/dictate toggle"
+Mod4 + d
+
 # Audio player control.
 "~/.scripts/audio_player.sh toggle-window"
 Mod4 + Left

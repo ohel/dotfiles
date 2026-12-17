@@ -1,4 +1,7 @@
 #!/usr/bin/sh
+# Start a Qemu-KVM micro virtual machine.
+# First create the image and set up the system e.g. as in this script.
+# Afterwards the image can be run as microVM using this script.
 
 if [ "$1" = "create" ]
 then
