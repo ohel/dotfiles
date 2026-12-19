@@ -5,6 +5,7 @@
 #    * Spotify
 # Commands:
 #    * play-pause
+#    * stop
 #    * previous
 #    * next
 #    * toggle-window
@@ -21,6 +22,10 @@ if [ "$1" = "play-pause" ]
 then
     [ "$spotify" ] || "$scriptsdir"/launchers/quodlibet.sh play-pause
     [ "$spotify" ] && $spotifydbus org.mpris.MediaPlayer2.Player.PlayPause
+elif [ "$1" = "stop" ]
+then
+    [ "$ql" ] && echo "stop" > $qlcontrol
+    [ "$spotify" ] && $spotifydbus org.mpris.MediaPlayer2.Player.Stop
 elif [ "$1" = "previous" ]
 then
     [ "$ql" ] && echo "seek 0:0" > $qlcontrol

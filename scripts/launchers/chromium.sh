@@ -34,26 +34,28 @@ if_running=""
 [ "$1" = "newwindow" ] && new_window=1 && shift
 [ "$1" = "app" ] && app=1 && shift
 
-url=$1
+url="$1"
+incog=""
+[ "$url" = "--incognito" ] && incog="--incognito" && url="$2"
 
 file_url_invalid=""
-if [ "$(echo "$1" | cut -c -7)" = "file://" ]
+if [ "$(echo "$url" | cut -c -7)" = "file://" ]
 then
     # Check if file exists.
     userhome=$(echo $HOME | sed "s/\\//\\\\\//g")
-    filename=$(echo "$1" | cut -c 8- | sed "s/^~/$userhome/")
+    filename=$(echo "$url" | cut -c 8- | sed "s/^~/$userhome/")
     [ ! -e "$filename" ] && file_url_invalid=1 || url="file://$filename"
 fi
 
 if [ "$new_window" ]
 then
-    $scale $executable --new-window "$url" &
+    $scale $executable $incog --new-window "$url" &
     exit 0
 fi
 
 if [ "$app" ]
 then
-    $scale $executable --app="$url" &
+    $scale $executable $incog --app="$url" &
     exit 0
 fi
 
@@ -66,13 +68,13 @@ fi
 
 if [ "$if_running" ] && [ "$running_exe" ] && [ ! "$file_url_invalid" ]
 then
-    $scale $executable "$url" &
+    $scale $executable $incog "$url" &
 elif [ ! "$if_running" ] && [ "$url" ] && [ ! "$file_url_invalid" ]
 then
-    $scale $executable "$url" &
+    $scale $executable $incog "$url" &
 elif [ ! "$running_exe" ]
 then
-    $scale $executable &
+    $scale $executable $incog &
 else
     # To open a blank page: $executable about:blank
     # Instead of opening a blank page, use Ctrl+t to open "new tab" page, which may be for example a speed dial extension page.
