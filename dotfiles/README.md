@@ -1,6 +1,5 @@
 * `alsoftrc`: OpenAL configuration file, pointing to an MHR file which defines the HRTF.
 * `bashrc`: ~/.bashrc.
-* `conkyrc`: ~/.conkyrc. A minimal config showing a few RSS feeds and if something eats resources.
 * `gitconfig`: ~/.gitconfig. Some aliases mainly.
 * `inputrc`: ~/.inputrc.
 * `profile`: ~/.profile. By default, just reads bashrc if using Bash.

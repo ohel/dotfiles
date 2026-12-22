@@ -3,6 +3,14 @@
 # First create the image and set up the system e.g. as in this script.
 # Afterwards the image can be run as microVM using this script.
 
+# To install Chromium e.g. for Playwright use (from the community repository, which should be enabled by default):
+#    apk update
+#    apk add chromium nss freetype harfbuzz ttf-freefont font-noto font-noto-emoji
+# Add these environment variables e.g. to ~/.profile or ~/.claude/settings.json and reboot:
+#    export PLAYWRIGHT_MCP_EXECUTABLE_PATH=/usr/bin/chromium
+#    export PLAYWRIGHT_MCP_HEADLESS=true
+#    export PLAYWRIGHT_MCP_SANDBOX=false
+
 if [ "$1" = "create" ]
 then
     alpine_img=alpine-virt-3.24.4-x86_64.iso

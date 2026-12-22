@@ -67,8 +67,8 @@ magick -quality 05 $images_dir/$initial_image \
     $gradient_params \
     blend_100.png
 
-# Update symlink if one exists. Not used for this script.
-[ -L ~/.themes/background ] && rm ~/.themes/background && ln -s $images_dir/$initial_image ~/.themes/background
+# Update symlink if one exists. Not used for this script. In case some other script sets background via symlink later on, then it uses the correct one.
+[ -L ~/.themes/background ] && rm ~/.themes/background && ln -s $tmp_dir/blend_0.png ~/.themes/background
 
 monitor_count=$(xrandr --listmonitors | grep Monitors: | grep -o "[0-9]*")
 secondary_background="" && [ $monitor_count -gt 1 ] && [ -e ~/.themes/background2 ] && secondary_background=~/.themes/background2
@@ -124,8 +124,5 @@ do
 
     count=$(ls $images_dir/ | wc -l)
     next_image=$(ls $images_dir/ | head -n $(shuf -i 1-$count -n 1) | tail -n 1)
-
-    # Update symlink if one exists. Not used for this script.
-    [ -L ~/.themes/background ] && rm ~/.themes/background && ln -s $images_dir/$next_image ~/.themes/background
 
 done

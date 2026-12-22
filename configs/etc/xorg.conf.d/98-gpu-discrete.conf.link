@@ -1,0 +1,8 @@
+# Link to this file from e.g. 98-gpudevice.conf
+# Defining just the discrete graphics adapter here skips automatically loading the amdgpu driver for an IGP in case a passthrough for virtual machine use is wanted.
+
+Section "Device"
+    Identifier "AMDGPU"
+    Driver "amdgpu"
+    BusID "PCI:3:0:0"
+EndSection

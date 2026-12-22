@@ -1,0 +1,15 @@
+# Link to this file from e.g. 98-gpudevice.conf
+
+# IGP: used as primary device for X.org here (identifier "AMDGPU")
+Section "Device"
+    Identifier "AMDGPU"
+    Driver "amdgpu"
+    BusID "PCI:f:0:0"
+EndSection
+
+# Discrete GPU: can be passed on to containers e.g. for AI use
+Section "Device"
+    Identifier "AMDGPU2"
+    Driver "amdgpu"
+    BusID "PCI:3:0:0"
+EndSection
