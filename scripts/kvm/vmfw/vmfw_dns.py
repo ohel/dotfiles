@@ -12,6 +12,8 @@ not purely according to `default` and the entries.
       the guest can connect to exactly the addresses it was just given.
   default "allow": entries are the block-list. Names that match an entry get
       NXDOMAIN, everything else is forwarded untouched.
+  bypass (default "bypass", or "reset_to_bypass" with no entries): everything
+      is forwarded untouched.
 
 Name matching: "example.com" matches exactly that name (and, if the config
 has "subdomains": true, every name below it); "*.example.com" matches any
@@ -230,8 +232,9 @@ class Filter:
                     self._state = st
                     ups = self.upstream_override or resolv_conf_upstreams()
                     self._upstreams = [u for u in ups if u != self.listen]
-                    log("state loaded: default=%s, upstream=%s" % (
+                    log("state loaded: default=%s%s, upstream=%s" % (
                         st["config"]["default"],
+                        " (bypassed)" if vmfw.effective_mode(st) == "bypass" else "",
                         ", ".join("%s:%d" % u for u in self._upstreams) or "NONE"))
                     self._restore(st)
         return self._state
@@ -252,7 +255,7 @@ class Filter:
         (every vmfw reload replaces the table and so empties them).  Called with
         self.lock held."""
         valid = set()
-        if st["config"]["default"] == "block":
+        if vmfw.effective_mode(st) == "block":
             valid = {vmfw.set_name(e) for e in st["entries"] + st["dynamic"]
                      if e["kind"] in ("host", "wild")}
         now = time.monotonic()
@@ -289,13 +292,15 @@ class Filter:
             log("SERVFAIL %s (no state or no upstream)" % qname)
             return make_reply(query, qend, RCODE_SERVFAIL)
         cfg = st["config"]
+        mode = vmfw.effective_mode(st)
+        bypass = mode == "bypass"
         matched = [e for e in st["entries"] + st["dynamic"]
                    if vmfw.name_matches(e, qname, cfg["subdomains"])]
-        block_mode = cfg["default"] == "block"
-        if bool(matched) != block_mode:      # not on allow-list / on block-list
+        block_mode = mode == "block"
+        if not bypass and bool(matched) != block_mode:  # not on allow-list / on block-list
             log("BLOCK    %s" % qname)
             return make_reply(query, qend, RCODE_NXDOMAIN)
-        if qtype == 28 and not cfg["allow_ipv6"]:
+        if qtype == 28 and not bypass and not cfg["allow_ipv6"]:
             return make_reply(query, qend, 0)  # empty answer: no AAAA for you
         resp = (forward_tcp if tcp else forward_udp)(self._upstreams, query)
         if resp is None:

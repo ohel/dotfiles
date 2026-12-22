@@ -27,7 +27,7 @@ Designed to work with my VM scripts and network setup.
     sudo ./vmfw.py block                        # cut the VM's internet (host<->VM, ssh stay)
     sudo ./vmfw.py isolate tap-microvm          # block EVERYTHING from/to specified VM tap
     sudo ./vmfw.py unblock                      # lift block or isolate
-    sudo ./vmfw.py reset                        # delete all rules + state
+    sudo ./vmfw.py reset                        # delete all rules + entries
 
 State is in `/tmp/vmfw/state.json` (override: `--state-dir`/`VMFW_STATE_DIR`);
 it is refused unless the directory is a real directory owned by the current user
@@ -39,9 +39,21 @@ with `add` and any block/isolate; within a boot, `apply` keeps them.
 
 * `interface` (default `vmbridge`): the bridge the VM is attached to. All rules
   match on it. The VM's tap name is only needed for `isolate TAP`.
-* `default` (**required**): `"block"` or `"allow"`. It is the only thing that
-  decides what `entries` mean: with `"block"` the entries are the **allow-list**,
-  with `"allow"` they are the **block-list**. `add` follows the same rule.
+* `default` (**required**): `"block"`, `"allow"` or `"bypass"`. It is the only
+  thing that decides what `entries` mean: with `"block"` the entries are the
+  **allow-list**, with `"allow"` they are the **block-list**. `add` follows the
+  same rule. With `"bypass"` the firewall is off: no nftables rules are loaded
+  (`host_access`, `allow_ipv6` and `log_blocked` do nothing either), entries are
+  ignored and the DNS filter forwards everything. `block` and `isolate` still
+  work, and `unblock` returns to bypass.
+* `reset_to_bypass` (default false): if true, whenever there are no entries
+  (neither in the config nor added with `add`) the firewall acts as with
+  `"bypass"`, whatever `default` says. Adding an entry brings `default` back into
+  force, and removing the last one bypasses again. `reset` then drops all entries
+  (config ones too, until the next `apply`) and leaves the firewall bypassed,
+  with the state file kept so that the DNS filter keeps forwarding. Without it,
+  `reset` removes the rules and the state, and the DNS filter answers SERVFAIL
+  until the next `apply`. The same state is kept with `default: "bypass"`.
 * Entry forms (string or `{"host":..., "ports":[...], "proto":..., "comment":...}`):
   * `1.2.3.4`, `10.0.0.0/8`, `example.com` – all ports/protocols
   * `example.com:443`, `host:80,443,8000-8100` – ports (tcp+udp unless proto given)

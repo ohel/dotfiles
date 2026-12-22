@@ -1,6 +1,7 @@
 {
   "interface": "vmbridge",
   "default": "block",
+  "reset_to_bypass": true,
   "log_blocked": false,
   "allow_ipv6": false,
   "subdomains": true,

@@ -36,7 +36,7 @@ SCHEME_PORTS = {
 }
 
 CONFIG_KEYS = {"interface", "default", "log_blocked", "allow_ipv6",
-               "subdomains", "host_access", "entries"}
+               "subdomains", "host_access", "entries", "reset_to_bypass"}
 
 IFNAME_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,15}$")
 HOST_RE = re.compile(r"^[A-Za-z0-9_]([A-Za-z0-9_.\-]{0,251}[A-Za-z0-9_])?\.?$")
@@ -273,9 +273,9 @@ def parse_host_entry(s):
 
 def normalize_settings(cfg):
     default = cfg.get("default")
-    if default not in ("allow", "block"):
-        raise FwError('"default" is required and must be "allow" or "block"')
-    for k in ("log_blocked", "allow_ipv6", "subdomains"):
+    if default not in ("allow", "block", "bypass"):
+        raise FwError('"default" is required and must be "allow", "block" or "bypass"')
+    for k in ("log_blocked", "allow_ipv6", "subdomains", "reset_to_bypass"):
         if k in cfg and not isinstance(cfg[k], bool):
             raise FwError('"%s" must be true or false' % k)
     ha = cfg.get("host_access", ["icmp", "udp:67"])
@@ -288,7 +288,16 @@ def normalize_settings(cfg):
         "allow_ipv6": cfg.get("allow_ipv6", False),
         "subdomains": cfg.get("subdomains", False),
         "host_allow": [parse_host_entry(x) for x in ha],
+        "reset_to_bypass": cfg.get("reset_to_bypass", False),
     }
+
+
+def effective_mode(state):
+    """'allow', 'block' or 'bypass': what is actually enforced for `state`."""
+    s = state["config"]
+    if s.get("reset_to_bypass") and not (state["entries"] or state["dynamic"]):
+        return "bypass"
+    return s["default"]
 
 
 def load_config(path):
@@ -381,13 +390,19 @@ def render(state):
     kill = state.get("killswitch")
     entries = state["entries"] + state["dynamic"]
     ind = "\t\t"
+    mode = effective_mode(state)
+
+    if mode == "bypass" and not kill:
+        # no rules at all: just remove the table if it is loaded
+        return ("# bypass: no firewall rules\n"
+                "add table inet %s\ndelete table inet %s\n" % (TABLE, TABLE))
 
     # No special DNS handling here: external DNS is just traffic, decided by
     # `default` and the entries. (Traffic to the host's own resolver,
     # vmfw_dns.py, goes through host_in.)
     egress = [ind + "ct state invalid counter drop"]
     sets = []
-    if s["default"] == "block":
+    if mode == "block":
         # entries are the allow-list; hostnames/wildcards are backed by sets
         # that start with the pre-resolved IPs and that vmfw_dns.py adds to
         seen = set()
@@ -438,22 +453,25 @@ def render(state):
     if kill:
         fwd.append('iifname "%s" counter drop comment "vmfw LOCKDOWN"' % br)
         fwd.append('oifname "%s" counter drop comment "vmfw LOCKDOWN"' % br)
-    if not s["allow_ipv6"]:
-        fwd.append('iifname "%s" meta nfproto ipv6 counter drop comment "vmfw no ipv6"' % br)
-    fwd.append('iifname "%s" jump egress' % br)
-
     inp = []
     if kill == "all":
         inp.append('iifname "%s" counter drop comment "vmfw LOCKDOWN"' % br)
-    if not s["allow_ipv6"]:
-        inp.append('iifname "%s" meta nfproto ipv6 counter drop comment "vmfw no ipv6"' % br)
-    inp.append('iifname "%s" jump host_in' % br)
+
+    # in bypass mode only the lockdown rules above are loaded
+    chains = []
+    if mode != "bypass":
+        if not s["allow_ipv6"]:
+            no_v6 = 'iifname "%s" meta nfproto ipv6 counter drop comment "vmfw no ipv6"' % br
+            fwd.append(no_v6)
+            inp.append(no_v6)
+        fwd.append('iifname "%s" jump egress' % br)
+        inp.append('iifname "%s" jump host_in' % br)
+        chains = (["\tchain egress {"] + egress + ["\t}",
+                   "\tchain host_in {"] + host_in + ["\t}"])
 
     out = ["add table inet %s" % TABLE,
            "delete table inet %s" % TABLE,
-           "table inet %s {" % TABLE] + sets + [
-           "\tchain egress {"] + egress + ["\t}",
-           "\tchain host_in {"] + host_in + ["\t}",
+           "table inet %s {" % TABLE] + sets + chains + [
            "\tchain forward {",
            "\t\ttype filter hook forward priority 0; policy accept;"]
     out += [ind + x for x in fwd] + ["\t}", "\tchain input {",
@@ -610,8 +628,10 @@ def cmd_apply(a):
             print("ruleset OK (nft -c)")
             return
         save_state(a.state_dir, st)
-        print("applied: default=%s, %d config entries, %d dynamic entries"
-              % (settings["default"], len(entries), len(dynamic)))
+        print("applied: default=%s, %d config entries, %d dynamic entries%s"
+              % (settings["default"], len(entries), len(dynamic),
+                 " (BYPASSED: no filtering)"
+                 if effective_mode(st) == "bypass" and not st["killswitch"] else ""))
 
     if dry:
         try:
@@ -636,11 +656,17 @@ def cmd_add(a):
             if entry_key(e) in existing:
                 raise FwError("%s is already in the config file" % entry_text(e))
         keys = {entry_key(e) for e in new}
+        before = effective_mode(st)
         st["dynamic"] = [e for e in st["dynamic"] if entry_key(e) not in keys] + new
         install(st)
         save_state(a.state_dir, st)
         for e in new:
             print("added %s -> %s" % (entry_text(e), ", ".join(e["addrs"])))
+        after = effective_mode(st)
+        if after == "bypass":
+            warn("firewall is bypassed (default=bypass); entries have no effect")
+        elif before == "bypass":
+            print("no longer bypassed: default=%s is now enforced" % after)
 
 
 def cmd_remove(a):
@@ -660,11 +686,14 @@ def cmd_remove(a):
                     sp, " (it is in the config file; edit it and re-apply)" if in_cfg else ""))
             keep = [e for e in keep if e not in hit]
             removed += hit
+        before = effective_mode(st)
         st["dynamic"] = keep
         install(st)
         save_state(a.state_dir, st)
         for e in removed:
             print("removed %s" % entry_text(e))
+        if before != "bypass" and effective_mode(st) == "bypass":
+            print("no entries left: firewall is now bypassed (reset_to_bypass)")
 
 
 def set_lockdown(a, level, tap=None):
@@ -684,8 +713,8 @@ def set_lockdown(a, level, tap=None):
 
 def cmd_block(a):
     set_lockdown(a, "internet")
-    print("BLOCKED: VM <-> internet cut (host access per host_access); "
-          "`unblock` to lift")
+    print("BLOCKED: VM <-> internet cut (host access per host_access, "
+          "unrestricted if bypassed); `unblock` to lift")
 
 
 def cmd_isolate(a):
@@ -717,7 +746,20 @@ def cmd_unblock(a):
 def cmd_reset(a):
     require_root()
     with locked(a.state_dir):
+        try:
+            st = load_state(a.state_dir)
+        except FwError as e:
+            warn(str(e))  # a corrupt state file must not prevent a reset
+            st = None
         delete_tables()
+        s = st["config"] if st else {}
+        if s.get("reset_to_bypass") or s.get("default") == "bypass":
+            # keep a state without entries, so that vmfw_dns.py knows to
+            # forward everything (with no state it answers SERVFAIL)
+            st.update(entries=[], dynamic=[], killswitch=None, isolate_tap=None)
+            save_state(a.state_dir, st)
+            print("all vmfw rules and entries removed; firewall is bypassed")
+            return
         with contextlib.suppress(FileNotFoundError):
             os.unlink(state_path(a.state_dir))
         print("all vmfw rules and state removed")
@@ -737,9 +779,14 @@ def cmd_status(a):
         return
     s = st["config"]
     print("config:    %s" % (st.get("applied_from") or "(none; block/isolate stub)"))
+    meaning = {"block": "ALLOWED", "allow": "BLOCKED", "bypass": "IGNORED"}
     print("default:   %s (entries are %s)   interface: %s"
-          % (s["default"], "ALLOWED" if s["default"] == "block" else "BLOCKED",
-             s["bridge"]))
+          % (s["default"], meaning[s["default"]], s["bridge"]))
+    if effective_mode(st) == "bypass":
+        print("bypass:    ON, no filtering%s (%s)" % (
+            " apart from the lockdown" if st.get("killswitch") else "",
+            "default=bypass" if s["default"] == "bypass"
+            else "reset_to_bypass and no entries"))
     lock = {"internet": "BLOCKED", "all": "ISOLATED (tap %s)" % st.get("isolate_tap")}
     print("lockdown:  %s" % lock.get(st.get("killswitch"), "off"))
     for e in st["entries"] + st["dynamic"]:
@@ -756,6 +803,10 @@ def cmd_counters(a):
                               capture_output=True, text=True)
     p = table("inet")
     if p.returncode != 0:
+        st = load_state(a.state_dir)
+        if st and effective_mode(st) == "bypass" and not st.get("killswitch"):
+            print("firewall is bypassed; no rules loaded")
+            return
         raise FwError("table inet %s not loaded: %s" % (TABLE, p.stderr.strip()))
     sys.stdout.write(p.stdout)
     p = table("bridge")  # only exists while isolated

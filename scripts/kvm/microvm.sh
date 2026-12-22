@@ -10,6 +10,21 @@
 #    export PLAYWRIGHT_MCP_EXECUTABLE_PATH=/usr/bin/chromium
 #    export PLAYWRIGHT_MCP_HEADLESS=true
 #    export PLAYWRIGHT_MCP_SANDBOX=false
+#    export DISPLAY=:99
+# Or run with PLAYWRIGHT_MCP_HEADLESS=false using Xvfb:
+#    root@microvm:~$ apk add xvfb x11vnc
+#    root@microvm:~$ sed -i "s/AllowTcpForwarding no/AllowTcpForwarding yes/" /etc/ssh/sshd_config
+#    microvm:~$ Xvfb :99 -screen 0 1920x1080x24 &
+#    microvm:~$ x11vnc -display :99 -localhost -forever -shared &
+#    vmhost:~$ ssh -N -L 5900:localhost:5900 microvm
+#    vmhost:~$ vncviewer localhost:5900
+# TigerVNC (Xvnc) probably offers better performance:
+#    root@microvm:~$ apk add tigervnc
+#    microvm:~$ vncpasswd ~/vncpasswd
+#    (may *silently* ask for password *twice*)
+#    microvm:~$ nohup Xvnc :99 -geometry 1920x1080 -depth 24 -localhost -rfbauth ~/vncpasswd 2>&1 >/dev/null &
+#    vmhost:~$ ssh -N -L 5999:localhost:5999 microvm
+#    vmhost:~$ vncviewer localhost:5999
 
 if [ "$1" = "create" ]
 then
