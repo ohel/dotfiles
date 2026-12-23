@@ -2,7 +2,7 @@
 Encoding=UTF-8
 Type=Application
 Name=Background blender
-Exec=.scripts/background_blender.sh
+Exec=.scripts/background_blender.sh 1800 2
 RunHook=0
 StartupNotify=false
 Terminal=false

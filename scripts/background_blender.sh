@@ -1,21 +1,21 @@
 #!/usr/bin/sh
-# Given a directory of images ($2, images_dir):
-# 1. create a blend of two random images with a certain transparency step (step_percentage) using ImageMagick and a temporary directory ($3, tmp_dir)
+# Given a directory of images ($3, images_dir):
+# 1. create a blend of two random images with a certain transparency step (step_percentage) using ImageMagick and a temporary directory ($4, tmp_dir)
 # 2. fade the desktop background using feh with a specified millisecond interval (blend_interval_ms) during transition
 # 3. wait for some time ($1, change_interval_s)
 # 4. repeat, starting the next blend with the current desktop background from last round
 # If ~/.themes/background is a symbolic link to background image, it is updated as well after blending.
 # If ~/.themes/background2 exists and monitor count is > 1, it is used as second argument for feh, so the second monitor will have a static image. Note that this requires the Xinerama API support compiled in feh.
-# For a transparent panel and to avoid burn-in, a fade to black gradient at the bottom is applied by default. The gradient starting poing (gradient_start_point_percentage) and linearity (gradient_power) can be tweaked. The gradient can also be disabled ($4, disable_gradient).
+# For a transparent panel and to avoid burn-in, a fade to black gradient can be applied ($2, gradient_type). The gradient starting point (gradient_start_point_percentage) and linearity (gradient_power) can be tweaked. A type value 1 draws a bottom gradient, while value 2 draws a vignetting gradient to each side.
 
 scriptname=$(basename $0)
-existing_scripts=$(ps -ef | grep "/usr/bin/sh .*$scriptname$" | grep -v grep | wc -l)
+existing_scripts=$(ps -ef | grep "/usr/bin/sh .*$scriptname" | grep -v grep | wc -l)
 [ $existing_scripts -gt 2 ] && echo "Background blender already running." && exit 1
 
 change_interval_s=${1:-1800}
-images_dir=${2:-~/.themes/backgrounds}
-tmp_dir=${3:-~/.cache/background_blender}
-disable_gradient=${4:-0}
+gradient_type=${2:-0}
+images_dir=${3:-~/.themes/backgrounds}
+tmp_dir=${4:-~/.cache/background_blender}
 
 step_percentage=2
 blend_interval_ms=50
@@ -26,30 +26,53 @@ gradient_start_point_percentage=85
 gradient_power=2.2
 gradient_overlay=$tmp_dir/gradient_overlay.png
 
+images_dir=$(realpath $images_dir)
+tmp_dir=$(realpath $tmp_dir)
+[ ! -e $images_dir ] && echo "Images directory does not exist." && exit 1
+echo "Using temporary directory: $tmp_dir"
 mkdir -p $tmp_dir
 cd $tmp_dir
 
 screen_resolution=$(xrandr | awk '/\*/ {print $1; exit}')
 screen_width=$(echo "$screen_resolution" | cut -d 'x' -f 1)
 screen_height=$(echo "$screen_resolution" | cut -d 'x' -f 2)
+gradient_size=$(awk -v h="$screen_height" -v p="$gradient_start_point_percentage" 'BEGIN { printf "%d", h * (100-p) / 100 }')
 
-# Generate gradient.
-if [ $disable_gradient -eq 0 ]
+if [ $gradient_type -eq 1 ] # Bottom gradient.
 then
-    # Calculate gradient dimensions and position.
-    gradient_height=$(awk -v h="$screen_height" -v p="$gradient_start_point_percentage" \
-        'BEGIN { printf "%d", h * (100-p) / 100 }')
-
-    gradient_y=$(expr $screen_height - $gradient_height)
-
+    gradient_y_pos=$(expr $screen_height - $gradient_size)
     magick -size "${screen_width}x${screen_height}" xc:none \
-        \( -size "${screen_width}x${gradient_height}" gradient:none-black \
-           -channel A -evaluate pow "$gradient_power" +channel \) \
-        -geometry "+0+${gradient_y}" \
+        \( -size "${screen_width}x${gradient_size}" gradient:none-black \
+           -channel A -evaluate pow $gradient_power +channel \) \
+        -geometry "+0+${gradient_y_pos}" \
         -compose over -composite \
         -depth 16 \
         $gradient_overlay
-else
+elif [ $gradient_type -eq 2 ] # Gradient on all sides.
+then
+    magick -size "${screen_width}x${screen_height}" xc:none \
+        \
+        \( -size "${screen_width}x${gradient_size}" gradient:none-black \
+        -channel A -evaluate pow $gradient_power +channel \) \
+        -gravity south -compose over -composite \
+        \
+        \( -size "${screen_width}x${gradient_size}" gradient:black-none \
+        -channel A -evaluate pow $gradient_power +channel \) \
+        -gravity north -compose over -composite \
+        \
+        \( -size "${screen_height}x${gradient_size}" gradient:none-black \
+        -rotate 90 \
+        -channel A -evaluate pow $gradient_power +channel \) \
+        -gravity west -compose over -composite \
+        \
+        \( -size "${screen_height}x${gradient_size}" gradient:black-none \
+        -rotate 90 \
+        -channel A -evaluate pow $gradient_power +channel \) \
+        -gravity east -compose over -composite \
+        \
+        -depth 16 \
+        $gradient_overlay
+else # No gradient.
     [ -e $gradient_overlay ] && rm $gradient_overlay
 fi
 
