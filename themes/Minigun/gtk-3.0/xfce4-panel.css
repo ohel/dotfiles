@@ -1,0 +1,188 @@
+/* xfce4-panel styling like in GTK3 Adwaita dark. */
+
+.xfce4-panel.background,
+.xfce4-panel.background:hover {
+    color: @theme_fg_color;
+    background-color: @theme_bg_color;
+}
+
+.xfce4-panel.background:backdrop {
+    color: @internal_element_color;
+    background-color: @theme_bg_color;
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+}
+
+.xfce4-panel button {
+    border: 1px solid;
+    border-radius: 5px;
+    transition: all 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    color: @theme_fg_color;
+    outline-color: @focus_border;
+    border-color: @theme_selected_bg_color;
+    border-bottom-color: @theme_main_color;
+    background-image: linear-gradient(to top, @entry_color 2px, @theme_bg_color);
+    text-shadow: 0 -1px alpha(@theme_main_color, 0.834353);
+    -gtk-icon-shadow: 0 -1px alpha(@theme_main_color, 0.834353);
+    box-shadow: inset 0 1px alpha(@theme_fg_color, 0.02), 0 1px 2px alpha(@theme_main_color, 0.07);
+}
+
+.xfce4-panel button.flat {
+    border-color: transparent;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: inset 0 1px alpha(@theme_fg_color, 0);
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+    transition: none;
+}
+
+.xfce4-panel button.flat:hover {
+    transition: all 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    transition-duration: 500ms;
+}
+
+.xfce4-panel button.flat:hover:active {
+    transition: all 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.xfce4-panel button:hover {
+    color: @theme_fg_color;
+    outline-color: @focus_border;
+    border-color: @theme_selected_bg_color;
+    border-bottom-color: @theme_main_color;
+    background-image: linear-gradient(to top, @entry_color, @darker_color 1px);
+    text-shadow: 0 -1px alpha(@theme_main_color, 0.786353);
+    -gtk-icon-shadow: 0 -1px alpha(@theme_main_color, 0.786353);
+    box-shadow: inset 0 1px alpha(@theme_fg_color, 0.02), 0 1px 2px alpha(@theme_main_color, 0.07);
+    -gtk-icon-effect: highlight;
+}
+
+.xfce4-panel button:active,
+.xfce4-panel button:checked {
+    color: @theme_fg_color;
+    outline-color: @focus_border;
+    border-color: @theme_selected_bg_color;
+    background-image: image(@theme_selected_bg_color);
+    box-shadow: inset 0 1px alpha(@theme_fg_color, 0);
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+    transition-duration: 50ms;
+}
+
+.xfce4-panel button:backdrop.flat,
+.xfce4-panel button:backdrop {
+    color: @internal_element_color;
+    border-color: @osd_base;
+    background-image: image(@theme_bg_color);
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+    box-shadow: inset 0 1px alpha(@theme_fg_color, 0);
+    transition: 200ms ease-out;
+    -gtk-icon-effect: none;
+}
+
+.xfce4-panel button:backdrop.flat:active,
+.xfce4-panel button:backdrop.flat:checked,
+.xfce4-panel button:backdrop:active,
+.xfce4-panel button:backdrop:checked {
+    color: @internal_element_color;
+    border-color: @osd_base;
+    background-image: image(@entry_color);
+    box-shadow: inset 0 1px alpha(@theme_fg_color, 0);
+}
+
+.xfce4-panel button.flat:backdrop,
+.xfce4-panel button.flat:disabled,
+.xfce4-panel button.flat:backdrop:disabled {
+    border-color: transparent;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: inset 0 1px alpha(@theme_fg_color, 0);
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+}
+
+.xfce4-panel button:disabled {
+    color: @internal_element_color;
+    border-color: @theme_selected_bg_color;
+    background-image: image(@entry_color);
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+    box-shadow: inset 0 1px alpha(@theme_fg_color, 0);
+}
+
+.xfce4-panel button:disabled:active,
+.xfce4-panel button:disabled:checked {
+    color: @internal_element_color;
+    border-color: @theme_selected_bg_color;
+    background-image: image(@osd_base);
+    box-shadow: inset 0 1px alpha(@theme_fg_color, 0);
+}
+
+/* Pressed or toggled-on panel buttons (e.g. Whisker menu) get the same blue
+   tint as the active window. An open menu puts the panel in :backdrop, so
+   these selectors must also outrank the backdrop rules above. */
+
+.xfce4-panel.background button:active,
+.xfce4-panel.background button:checked,
+.xfce4-panel.background button.flat:active,
+.xfce4-panel.background button.flat:checked {
+    color: @theme_fg_color;
+    border-color: transparent;
+    background-image: linear-gradient(to bottom,
+                                      alpha(#4978a7, 0.00),
+                                      #4978a7 12%,
+                                      #345372 26%,
+                                      #2e4964 27%,
+                                      #4978a7 88%,
+                                      alpha(#4978a7, 0.00));
+}
+
+/* Window list buttons with a glossy gradient: faint gray normally,
+   blue tint for the active window. */
+
+.xfce4-panel.background .tasklist button {
+    border-radius: 1px;
+    border-color: transparent;
+    box-shadow: none;
+    background-image: linear-gradient(to bottom,
+                                      alpha(@theme_fg_color, 0.00),
+                                      alpha(@theme_fg_color, 0.06) 12%,
+                                      alpha(@theme_fg_color, 0.07) 26%,
+                                      alpha(@theme_fg_color, 0.04) 27%,
+                                      alpha(@theme_fg_color, 0.05) 88%,
+                                      alpha(@theme_fg_color, 0.00));
+}
+
+.xfce4-panel.background .tasklist button:hover {
+    background-image: linear-gradient(to bottom,
+                                      alpha(@theme_fg_color, 0.00),
+                                      alpha(@theme_fg_color, 0.12) 12%,
+                                      alpha(@theme_fg_color, 0.07) 26%,
+                                      alpha(@theme_fg_color, 0.04) 27%,
+                                      alpha(@theme_fg_color, 0.10) 88%,
+                                      alpha(@theme_fg_color, 0.00));
+}
+
+.xfce4-panel.background .tasklist button:checked {
+    color: @theme_fg_color;
+    border-color: transparent;
+    background-image: linear-gradient(to bottom,
+                                      alpha(#4978a7, 0.00),
+                                      #4978a7 12%,
+                                      #345372 26%,
+                                      #2e4964 27%,
+                                      #4978a7 88%,
+                                      alpha(#4978a7, 0.00));
+}
+
+.xfce4-panel.background .tasklist button:checked:hover {
+    background-image: linear-gradient(to bottom,
+                                      alpha(#5f8cb9, 0.00),
+                                      #5f8cb9 12%,
+                                      #41678d 26%,
+                                      #2e4964 27%,
+                                      #5ba0e5 88%,
+                                      alpha(#5ba0e5, 0.00));
+}
